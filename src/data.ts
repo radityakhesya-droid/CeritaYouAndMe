@@ -37,7 +37,20 @@ export async function listStories(): Promise<Story[]> {
     return data as Story[]
   }
   const saved = localStorage.getItem('cerita-stories-v1')
-  return saved ? JSON.parse(saved) as Story[] : seeds
+  if (!saved) return seeds
+  try {
+    const parsed: unknown = JSON.parse(saved)
+    return Array.isArray(parsed) ? parsed as Story[] : seeds
+  } catch { return seeds }
+}
+export async function updateStoryLikes(id: string, count: number) {
+  if (supabase) {
+    const { error } = await supabase.from('stories').update({ likes_count: count }).eq('id', id)
+    if (error) throw error
+  } else {
+    const stories = await listStories()
+    localStorage.setItem('cerita-stories-v1', JSON.stringify(stories.map(s => s.id === id ? { ...s, likes_count: count } : s)))
+  }
 }
 export async function saveStory(story: Story, editing: boolean) {
   if (supabase) {
