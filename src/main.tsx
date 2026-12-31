@@ -7,6 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import './style.css'
+import { AuthPreview } from './AuthPreview'
 import { categories, photos, seeds, listStories, saveStory, deleteStory, updateStoryLikes, supabase, type Story, type Category } from './data'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -174,9 +175,10 @@ function App() {
   const visible = stories.filter(s => (filter === 'Semua' || s.category === filter) && (s.title + ' ' + s.author_name + ' ' + s.excerpt).toLowerCase().includes(query.toLowerCase().trim()))
   const card = (s: Story, i: number) => <StoryCard key={s.id} story={s} index={i} navigate={navigate}
     onLike={s => void like(s)} onBookmark={toggleBookmark} liked={liked.includes(s.id)} bookmarked={bookmarks.includes(s.id)} />
+  const authPreview = path === '/login' || path === '/register'
   return <><ScrollProvider route={path} />
     {story && <div className="reading-progress" ref={progressBar} />}
-    <header className="site-header"><div className="header-inner">
+    {!authPreview && <header className="site-header"><div className="header-inner">
       <a href="/" onClick={e => { e.preventDefault(); navigate('/') }} aria-label="CeritaYouAndMe beranda"><Brand /></a>
       <nav className={menu ? 'nav open' : 'nav'}>
         <a className={path === '/' ? 'active' : ''} href="/" onClick={e => { e.preventDefault(); navigate('/') }}>Beranda</a>
@@ -185,10 +187,11 @@ function App() {
       </nav>
       <button className="primary header-write" onClick={() => startWrite()}><Pencil size={16} /> Mulai Menulis</button>
       <button className="menu-toggle" aria-label="Buka menu" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
-    </div></header>
+    </div></header>}
     {error && path !== '/koleksi' && <div className="error" role="alert">{error} <button onClick={() => void refresh()}>Coba lagi</button></div>}
     <AnimatePresence mode="wait" onExitComplete={() => requestAnimationFrame(() => ScrollTrigger.refresh())}><motion.main key={path} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: reduced ? 1 : 0 }} transition={{ duration: reduced ? 0 : .16 }}>
-    {path === '/' ? <>
+    {path === '/login' || path === '/register' ? <AuthPreview mode={path === '/login' ? 'login' : 'register'} navigate={navigate} />
+    : path === '/' ? <>
       <section className="hero wrap">
         <div className="hero-copy"><div className="kicker"><span className="kicker-dot" /> RUANG BACA &amp; TULIS</div>
           <h1><SplitTextReveal>Setiap cerita punya tempatnya.</SplitTextReveal></h1>
@@ -224,7 +227,7 @@ function App() {
       retry={() => void refresh()} renderCard={card} />
     : <div className="wrap empty"><button onClick={() => navigate('/')}>Kembali ke beranda</button></div>}
     </motion.main></AnimatePresence>
-    <footer className="footer"><div className="wrap"><Brand /><span>Ruang baca dan tulis untuk setiap cerita.</span></div></footer>
+    {!authPreview && <footer className="footer"><div className="wrap"><Brand /><span>Ruang baca dan tulis untuk setiap cerita.</span></div></footer>}
     <AnimatePresence>{toast && <motion.div className="toast" initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}><Check size={17} /> {toast}</motion.div>}</AnimatePresence>
     {confirmDelete && <div className="modal-back"><div className="modal" role="dialog" aria-modal="true" aria-label="Hapus cerita"><h2>Hapus cerita?</h2><p>Aktivitas ini akan menghapus cerita secara permanen.</p><div className="hero-actions"><button className="secondary" onClick={() => setConfirmDelete(null)}>Batal</button><button className="primary" onClick={async () => { try { await deleteStory(confirmDelete); setConfirmDelete(null); await refresh(); notify('Cerita dihapus') } catch { notify('Cerita gagal dihapus'); setConfirmDelete(null) } }}>Hapus</button></div></div></div>}
   </>
