@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, Clock3, Feather, Heart, Menu, Pencil, Search, Trash2, X, Copy } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -8,6 +8,8 @@ import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import './style.css'
 import { AuthPreview } from './AuthPreview'
+import { MotionPreferencesProvider, useAppReducedMotion as useReducedMotion } from './MotionPreferences'
+import { SettingsPreview } from './SettingsPreview'
 import { categories, photos, seeds, listStories, saveStory, deleteStory, updateStoryLikes, supabase, type Story, type Category } from './data'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -139,7 +141,7 @@ function App() {
   }
   const story = path.startsWith('/story/') ? stories.find(s => s.slug === path.slice(7)) : undefined
   useEffect(() => {
-    const title = story ? story.title + ' — CeritaYouAndMe' : path === '/koleksi' ? 'Koleksi Cerita — CeritaYouAndMe' : path === '/write' ? 'Ruang Tulis — CeritaYouAndMe' : 'CeritaYouAndMe — Ruang Cerita'
+    const title = story ? story.title + ' — CeritaYouAndMe' : path === '/koleksi' ? 'Koleksi Cerita — CeritaYouAndMe' : path === '/settings' ? 'Pengaturan — CeritaYouAndMe' : path === '/write' ? 'Ruang Tulis — CeritaYouAndMe' : 'CeritaYouAndMe — Ruang Cerita'
     const description = story?.excerpt || (path === '/koleksi' ? 'Jelajahi koleksi artikel, blog, cerita, dan catatan.' : 'Ruang untuk membaca, menulis, dan berbagi cerita.')
     document.title = title
     const values: [string, string, string][] = [
@@ -184,6 +186,7 @@ function App() {
         <a className={path === '/' ? 'active' : ''} href="/" onClick={e => { e.preventDefault(); navigate('/') }}>Beranda</a>
         <button onClick={explore}>Jelajahi</button>
         <button className={path === '/koleksi' ? 'active' : ''} onClick={() => navigate('/koleksi')}>Koleksi</button>
+        <button className={path === '/settings' ? 'active' : ''} onClick={() => navigate('/settings')}>Pengaturan</button>
       </nav>
       <button className="primary header-write" onClick={() => startWrite()}><Pencil size={16} /> Mulai Menulis</button>
       <button className="menu-toggle" aria-label="Buka menu" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
@@ -220,6 +223,7 @@ function App() {
       <div className="reading-actions"><button className="secondary" onClick={() => void like(story)}><Heart size={17} fill={liked.includes(story.id) ? 'currentColor' : 'none'} /> {story.likes_count} Suka</button>
       <button className="secondary" onClick={() => toggleBookmark(story.id)}><Bookmark size={17} fill={bookmarks.includes(story.id) ? 'currentColor' : 'none'} /> Simpan</button><button className="secondary" onClick={() => void copy()}><Copy size={17} /> Salin Link</button></div></div>
     </article> : <div className="wrap empty">Cerita belum tersedia. <button onClick={() => navigate('/')}>Kembali</button></div>
+    : path === '/settings' ? <SettingsPreview navigate={navigate} />
     : path === '/write' ? <WritePage key={editing?.id || 'new'} editing={editing} stories={stories} onCancel={() => navigate('/')} onEdit={startWrite}
       onSaved={async () => { await refresh(); setEditing(null); notify('Cerita berhasil disimpan'); navigate('/write') }}
       onDelete={id => setConfirmDelete(id)} />
@@ -355,4 +359,4 @@ function WritePage({ editing, stories, onCancel, onEdit, onSaved, onDelete }: {
       <button className="icon-button" onClick={() => onDelete(s.id)} aria-label={'Hapus ' + s.title}><Trash2 size={17} /></button></div>)}</div>
   </section>
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(<MotionPreferencesProvider><App /></MotionPreferencesProvider>)

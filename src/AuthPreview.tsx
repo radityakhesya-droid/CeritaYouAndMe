@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, useEffect } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Eye, Feather, Github, Lock, Mail, User } from 'lucide-react'
 import gsap from 'gsap'
 import { photos } from './data'
+import { useAppReducedMotion as useReducedMotion } from './MotionPreferences'
 import './auth-preview.css'
 
 const slides = [
