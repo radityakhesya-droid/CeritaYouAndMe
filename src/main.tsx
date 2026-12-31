@@ -8,6 +8,7 @@ import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
 import './style.css'
 import { AuthPreview } from './AuthPreview'
+import { AuthProvider } from './auth'
 import { MotionPreferencesProvider, useAppReducedMotion as useReducedMotion } from './MotionPreferences'
 import { SettingsPreview } from './SettingsPreview'
 import { NavigationDrawer } from './NavigationDrawer'
@@ -359,4 +360,5 @@ function WritePage({ editing, stories, onCancel, onEdit, onSaved, onDelete }: {
       <button className="icon-button" onClick={() => onDelete(s.id)} aria-label={'Hapus ' + s.title}><Trash2 size={17} /></button></div>)}</div>
   </section>
 }
-createRoot(document.getElementById('root')!).render(<MotionPreferencesProvider><App /></MotionPreferencesProvider>)
+createRoot(document.getElementById('root')!).render(<AuthProvider><MotionPreferencesProvider><App /></MotionPreferencesProvider></AuthProvider>)
+
