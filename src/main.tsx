@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, Clock3, Feather, Heart, Menu, Pencil, Search, Trash2, X, Copy } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, Check, Clock3, Feather, Heart, Menu, Pencil, Search, Trash2, Copy } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
@@ -10,6 +10,8 @@ import './style.css'
 import { AuthPreview } from './AuthPreview'
 import { MotionPreferencesProvider, useAppReducedMotion as useReducedMotion } from './MotionPreferences'
 import { SettingsPreview } from './SettingsPreview'
+import { NavigationDrawer } from './NavigationDrawer'
+import { CoverPicker } from './CoverPicker'
 import { categories, photos, seeds, listStories, saveStory, deleteStory, updateStoryLikes, supabase, type Story, type Category } from './data'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -181,16 +183,13 @@ function App() {
   return <><ScrollProvider route={path} />
     {story && <div className="reading-progress" ref={progressBar} />}
     {!authPreview && <header className="site-header"><div className="header-inner">
+      <div className="header-brand-group">
+      <button className="menu-toggle" aria-label="Buka menu navigasi" aria-expanded={menu} onClick={() => setMenu(true)}><Menu size={21} /></button>
       <a href="/" onClick={e => { e.preventDefault(); navigate('/') }} aria-label="CeritaYouAndMe beranda"><Brand /></a>
-      <nav className={menu ? 'nav open' : 'nav'}>
-        <a className={path === '/' ? 'active' : ''} href="/" onClick={e => { e.preventDefault(); navigate('/') }}>Beranda</a>
-        <button onClick={explore}>Jelajahi</button>
-        <button className={path === '/koleksi' ? 'active' : ''} onClick={() => navigate('/koleksi')}>Koleksi</button>
-        <button className={path === '/settings' ? 'active' : ''} onClick={() => navigate('/settings')}>Pengaturan</button>
-      </nav>
+      </div>
       <button className="primary header-write" onClick={() => startWrite()}><Pencil size={16} /> Mulai Menulis</button>
-      <button className="menu-toggle" aria-label="Buka menu" onClick={() => setMenu(!menu)}>{menu ? <X /> : <Menu />}</button>
     </div></header>}
+    {menu && !authPreview && <NavigationDrawer path={path} onClose={() => setMenu(false)} navigate={navigate} explore={explore} write={() => startWrite()} />}
     {error && path !== '/koleksi' && <div className="error" role="alert">{error} <button onClick={() => void refresh()}>Coba lagi</button></div>}
     <AnimatePresence mode="wait" onExitComplete={() => requestAnimationFrame(() => ScrollTrigger.refresh())}><motion.main key={path} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: reduced ? 1 : 0 }} transition={{ duration: reduced ? 0 : .16 }}>
     {path === '/login' || path === '/register' ? <AuthPreview mode={path === '/login' ? 'login' : 'register'} navigate={navigate} />
@@ -319,6 +318,7 @@ function WritePage({ editing, stories, onCancel, onEdit, onSaved, onDelete }: {
   const [author, setAuthor] = useState(editing?.author_name || '')
   const [category, setCategory] = useState<Category>(editing?.category || 'Artikel')
   const [cover, setCover] = useState(editing?.cover_image || photos[0])
+  const [coverReady, setCoverReady] = useState(photos.includes(editing?.cover_image || photos[0]))
   const [excerpt, setExcerpt] = useState(editing?.excerpt || '')
   const [content, setContent] = useState(editing?.content || '')
   const [message, setMessage] = useState('')
@@ -326,11 +326,12 @@ function WritePage({ editing, stories, onCancel, onEdit, onSaved, onDelete }: {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim() || !author.trim() || !content.trim()) return
+    if (!coverReady || !cover.trim()) { setMessage('Tunggu pratinjau gambar berhasil dimuat atau pilih foto yang tersedia.'); return }
     setBusy(true); setMessage('')
     const base = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cerita'
     const unique = crypto.randomUUID()
     const story: Story = {
-      id: editing?.id || unique, title: title.trim(), author_name: author.trim(), category, cover_image: cover,
+      id: editing?.id || unique, title: title.trim(), author_name: author.trim(), category, cover_image: cover.trim(),
       excerpt: excerpt.trim(), content: content.trim(), slug: editing?.slug || base + '-' + unique.slice(0, 8),
       likes_count: editing?.likes_count || 0, read_time: Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200)),
       created_at: editing?.created_at || new Date().toISOString(), updated_at: new Date().toISOString(),
@@ -347,8 +348,7 @@ function WritePage({ editing, stories, onCancel, onEdit, onSaved, onDelete }: {
       <label>Judul cerita<input required maxLength={150} value={title} onChange={e => setTitle(e.target.value)} placeholder="Judul tulisanmu" /></label>
       <div className="form-row"><label>Nama penulis<input required value={author} onChange={e => setAuthor(e.target.value)} placeholder="Nama kamu" /></label>
       <label>Kategori<select value={category} onChange={e => setCategory(e.target.value as Category)}>{categories.map(c => <option key={c}>{c}</option>)}</select></label></div>
-      <fieldset><legend>Foto sampul</legend><div className="photo-options">{photos.map((p,i) => <button type="button" key={p} className={cover === p ? 'chosen' : ''} onClick={() => setCover(p)} aria-label={'Pilih foto ' + (i+1)}><SafeImage src={p} alt="" /></button>)}</div>
-      <label>Atau URL foto<input type="url" value={photos.includes(cover) ? '' : cover} onChange={e => setCover(e.target.value)} placeholder="https://..." /></label></fieldset>
+      <CoverPicker initial={cover} onChange={setCover} onReady={setCoverReady} />
       <label>Ringkasan<textarea rows={2} value={excerpt} onChange={e => setExcerpt(e.target.value)} placeholder="Satu atau dua kalimat tentang cerita ini" /></label>
       <label>Isi cerita<textarea required rows={12} value={content} onChange={e => setContent(e.target.value)} placeholder="Mulai tulis ceritamu..." /></label>
       {message && <p className="error">{message}</p>}
